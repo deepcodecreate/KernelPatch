@@ -99,6 +99,11 @@ def ensure_toolchain():
             subprocess.run([sccache, "--version"], check=True, capture_output=True)
         except Exception:
             sccache = None
+    if not sccache:
+        # A broken/foreign-arch sccache must never leak into cargo or the NDK
+        for var in ("RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
+                    "CARGO_BUILD_RUSTC_WRAPPER", "NDK_CCACHE"):
+            os.environ.pop(var, None)
     if sccache:
         os.environ["RUSTC_WRAPPER"] = sccache
         os.environ["NDK_CCACHE"] = sccache

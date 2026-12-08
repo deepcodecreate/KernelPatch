@@ -11,6 +11,7 @@ dependencyResolutionManagement {
             }
         }
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        maven("https://maven-central-eu.storage-download.googleapis.com/maven2/")
         mavenCentral()
         maven("https://jitpack.io")
     }
@@ -27,6 +28,7 @@ pluginManagement {
             }
         }
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        maven("https://maven-central-eu.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
     }
