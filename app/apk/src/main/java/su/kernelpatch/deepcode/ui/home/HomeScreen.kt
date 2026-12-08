@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.delay
+import su.kernelpatch.deepcode.ui.KernelPatchMiuixTheme
 import su.kernelpatch.deepcode.ui.LocalFloatingBarPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -204,18 +205,7 @@ fun HomeScreen(
 
     val scrollState = rememberScrollState()
 
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val controller = remember(dark) {
-        ThemeController(
-            colorSchemeMode = if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light,
-            keyColor = null,
-            isDark = dark,
-            paletteStyle = ThemePaletteStyle.TonalSpot,
-            colorSpec = ThemeColorSpec.Spec2025,
-        )
-    }
-
-    MiuixTheme(controller = controller) {
+    KernelPatchMiuixTheme {
         CompositionLocalProvider(LocalContentColor provides colorScheme.onBackground) {
             val scrollBehavior = MiuixScrollBehavior()
 

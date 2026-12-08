@@ -76,6 +76,7 @@ import su.kernelpatch.deepcode.core.Info
 import su.kernelpatch.deepcode.core.di.ServiceLocator
 import su.kernelpatch.deepcode.core.download.DownloadEngine
 import su.kernelpatch.deepcode.core.model.module.OnlineModule
+import su.kernelpatch.deepcode.ui.KernelPatchMiuixTheme
 import su.kernelpatch.deepcode.ui.LocalFloatingBarPadding
 import su.kernelpatch.deepcode.ui.MainActivity
 import su.kernelpatch.deepcode.ui.component.ConfirmResult
@@ -186,18 +187,7 @@ fun ModuleScreen(
         if (searching) searchFocus.requestFocus()
     }
 
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val controller = remember(dark) {
-        ThemeController(
-            colorSchemeMode = if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light,
-            keyColor = null,
-            isDark = dark,
-            paletteStyle = ThemePaletteStyle.TonalSpot,
-            colorSpec = ThemeColorSpec.Spec2025,
-        )
-    }
-
-    MiuixTheme(controller = controller) {
+    KernelPatchMiuixTheme {
         CompositionLocalProvider(LocalContentColor provides colorScheme.onBackground) {
             val scrollBehavior = MiuixScrollBehavior()
             val floatingBar = LocalFloatingBarPadding.current

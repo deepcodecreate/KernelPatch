@@ -35,6 +35,14 @@ import com.google.android.material.color.utilities.MaterialDynamicColors
 import com.google.android.material.color.utilities.SchemeTonalSpot
 import su.kernelpatch.deepcode.core.Config
 import su.kernelpatch.deepcode.core.model.ColorMode
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.luminance
+import top.yukonga.miuix.kmp.theme.Colors
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 
 @SuppressLint("RestrictedApi")
 fun dynamicColorScheme(
@@ -257,6 +265,70 @@ fun KernelPatchTheme(
         colorScheme = colorScheme,
         shapes = KernelPatchShapes,
         typography = KernelPatchTypography,
-        content = content
+        content = { KernelPatchMiuixTheme(content) }
+    )
+}
+
+/**
+ * Bridges the app's existing Material colour scheme (accent / Monet / dark-light)
+ * into miuix, so every miuix component uses the SAME colours as the rest of the app.
+ */
+@Composable
+fun KernelPatchMiuixTheme(content: @Composable () -> Unit) {
+    val m3 = MaterialTheme.colorScheme
+    val dark = m3.background.luminance() < 0.5f
+    val colors = remember(m3, dark) { miuixColorsFrom(m3, dark) }
+    MiuixTheme(colors = colors) {
+        CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+    }
+}
+
+private fun miuixColorsFrom(m3: ColorScheme, dark: Boolean): Colors {
+    val base = if (dark) miuixDarkColorScheme() else miuixLightColorScheme()
+    return base.copy(
+        primary = m3.primary,
+        onPrimary = m3.onPrimary,
+        primaryVariant = m3.primary,
+        onPrimaryVariant = m3.onPrimary,
+        primaryContainer = m3.primaryContainer,
+        onPrimaryContainer = m3.onPrimaryContainer,
+        error = m3.error,
+        onError = m3.onError,
+        errorContainer = m3.errorContainer,
+        onErrorContainer = m3.onErrorContainer,
+        secondary = m3.secondary,
+        onSecondary = m3.onSecondary,
+        secondaryVariant = m3.secondaryContainer,
+        onSecondaryVariant = m3.onSecondaryContainer,
+        secondaryContainer = m3.secondaryContainer,
+        onSecondaryContainer = m3.onSecondaryContainer,
+        tertiaryContainer = m3.tertiaryContainer,
+        onTertiaryContainer = m3.onTertiaryContainer,
+        background = m3.background,
+        onBackground = m3.onBackground,
+        onBackgroundVariant = m3.onSurfaceVariant,
+        surface = m3.background,
+        onSurface = m3.onSurface,
+        surfaceVariant = m3.surfaceVariant,
+        onSurfaceSecondary = m3.onSurfaceVariant,
+        onSurfaceVariantSummary = m3.onSurfaceVariant,
+        onSurfaceVariantActions = m3.onSurfaceVariant,
+        surfaceContainer = m3.surfaceContainer,
+        onSurfaceContainer = m3.onSurface,
+        onSurfaceContainerVariant = m3.onSurfaceVariant,
+        surfaceContainerHigh = m3.surfaceContainerHigh,
+        onSurfaceContainerHigh = m3.onSurface,
+        surfaceContainerHighest = m3.surfaceContainerHighest,
+        onSurfaceContainerHighest = m3.onSurface,
+        outline = m3.outline,
+        dividerLine = m3.outlineVariant,
+        disabledPrimary = m3.primary.copy(alpha = 0.38f),
+        disabledOnPrimary = m3.onPrimary.copy(alpha = 0.6f),
+        disabledPrimaryButton = m3.primary.copy(alpha = 0.38f),
+        disabledOnPrimaryButton = m3.onPrimary.copy(alpha = 0.6f),
+        disabledPrimarySlider = m3.primary.copy(alpha = 0.38f),
+        disabledSecondaryVariant = m3.secondaryContainer.copy(alpha = 0.5f),
+        disabledOnSecondaryVariant = m3.onSecondaryContainer.copy(alpha = 0.5f),
+        disabledOnSurface = m3.onSurface.copy(alpha = 0.38f),
     )
 }
