@@ -51,6 +51,8 @@ dependencies {
     implementation(libs.compose.material3.adaptive.navigation.suite)
     implementation(libs.window.core)
     implementation(libs.material)
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.icons.symbol)
 
     implementation(libs.navigation3.runtime)
     implementation(libs.navigationevent.compose)

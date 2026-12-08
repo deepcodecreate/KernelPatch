@@ -136,7 +136,14 @@ jobs:
           if [[ "${{ matrix.variant }}" == "release" ]]; then
             flags+=(-r)
           fi
-          python3 build.py "${flags[@]}" native
+          for attempt in 1 2 3; do
+            if python3 build.py "${flags[@]}" native; then
+              exit 0
+            fi
+            echo "::warning::Native build failed (attempt $attempt/3), retrying..."
+            sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Upload native binaries
         uses: actions/upload-artifact@v7
@@ -249,7 +256,7 @@ jobs:
   release:
     name: Publish release
     needs: [prepare, app]
-    if: ${{ needs.prepare.outputs.publish == 'true' }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.publish == 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -260,6 +267,19 @@ jobs:
           pattern: apk-*
           path: dist
           merge-multiple: true
+
+      - name: Verify all release APKs exist
+        shell: bash
+        run: |
+          missing=0
+          for t in arm64-v8a armeabi-v7a x86_64 x86 universal; do
+            if ! ls dist/*-"$t"-release.apk > /dev/null 2>&1; then
+              echo "::error::Missing release APK: $t"
+              missing=1
+            fi
+          done
+          ls -lh dist
+          exit $missing
 
       - name: Create checksums
         shell: bash
