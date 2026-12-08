@@ -11,9 +11,6 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.Lifecycle
@@ -55,22 +52,6 @@ import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -115,7 +96,41 @@ import su.kernelpatch.deepcode.ui.navigation.Route
 import java.io.File
 import su.kernelpatch.deepcode.core.R as CoreR
 
-@OptIn(ExperimentalMaterial3Api::class)
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider as M3Divider
+import androidx.compose.material3.Icon as M3Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text as M3Text
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.alpha
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import top.yukonga.miuix.kmp.theme.ThemeColorSpec
+import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
+
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
@@ -135,9 +150,7 @@ fun HomeScreen(
             }
         }
     }
-    val context = LocalContext.current
     val navigator = LocalNavigator.current
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     var showUninstallDialog by rememberSaveable { mutableStateOf(false) }
     var showEnvFixDialog by rememberSaveable { mutableStateOf(false) }
@@ -191,83 +204,102 @@ fun HomeScreen(
 
     val scrollState = rememberScrollState()
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(CoreR.string.section_home)) },
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    if (Info.env.isActive) {
-                        IconButton(onClick = { viewModel.onDeletePressed() }) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = stringResource(CoreR.string.uninstall_kernelpatch_title),
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val controller = remember(dark) {
+        ThemeController(
+            colorSchemeMode = if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light,
+            keyColor = null,
+            isDark = dark,
+            paletteStyle = ThemePaletteStyle.TonalSpot,
+            colorSpec = ThemeColorSpec.Spec2025,
+        )
+    }
+
+    MiuixTheme(controller = controller) {
+        CompositionLocalProvider(LocalContentColor provides colorScheme.onBackground) {
+            val scrollBehavior = MiuixScrollBehavior()
+
+            Scaffold(
+                modifier = modifier,
+                topBar = {
+                    TopAppBar(
+                        title = stringResource(CoreR.string.section_home),
+                        scrollBehavior = scrollBehavior,
+                        actions = {
+                            if (Info.env.isActive) {
+                                IconButton(onClick = { viewModel.onDeletePressed() }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = stringResource(CoreR.string.uninstall_kernelpatch_title),
+                                        tint = colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                            if (Info.isRooted) {
+                                RebootButton()
+                            }
+                        },
+                    )
+                },
+                popupHost = {},
+            ) { padding ->
+                AdaptiveColumns(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .nestedScroll(scrollBehavior.nestedScrollConnection)
+                        .consumeWindowInsets(padding)
+                        .padding(padding.onlyHorizontal())
+                        .verticalScrollbar(
+                            scrollState,
+                            contentPadding = PaddingValues(
+                                top = padding.calculateTopPadding() + 12.dp,
+                                bottom = padding.calculateBottomPadding() + 12.dp + LocalFloatingBarPadding.current,
+                            ),
+                        )
+                        .verticalScroll(scrollState)
+                        .padding(
+                            start = 12.dp,
+                            top = padding.calculateTopPadding() + 12.dp,
+                            end = 12.dp,
+                            bottom = padding.calculateBottomPadding() + 12.dp + LocalFloatingBarPadding.current,
+                        ),
+                    spacing = 12.dp,
+                    first = {
+                        if (uiState.isNoticeVisible) {
+                            NoticeCard(onHide = viewModel::hideNotice)
+                        }
+
+                        StatusCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            state = uiState.kernelpatchState,
+                            version = uiState.kernelpatchInstalledVersion,
+                            isExternal = uiState.isExternalMagisk,
+                            kernel = uiState.live.kernel,
+                            selinux = uiState.live.selinux,
+                            onInstallClicked = { showInstallDialog = true }
+                        )
+
+                        if (uiState.kernelpatchState != HomeViewModel.State.INVALID) {
+                            StatGrid(
+                                superuserCount = uiState.superuserCount,
+                                moduleCount = uiState.moduleCount,
+                                selinux = uiState.live.selinux,
+                                uptime = uiState.live.uptime,
                             )
                         }
-                    }
-                    if (Info.isRooted) {
-                        RebootButton()
-                    }
-                }
-            )
+
+                        if (uiState.live.meters.isNotEmpty()) {
+                            ResourcesCard(meters = uiState.live.meters)
+                        }
+                    },
+                    second = {
+                        uiState.infoSections.forEach { section ->
+                            InfoSectionCard(section)
+                        }
+                    },
+                )
+            }
         }
-    ) { padding ->
-        AdaptiveColumns(
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .consumeWindowInsets(padding)
-                .padding(padding.onlyHorizontal())
-                .verticalScrollbar(
-                    scrollState,
-                    contentPadding = PaddingValues(
-                        top = padding.calculateTopPadding() + 12.dp,
-                        bottom = padding.calculateBottomPadding() + 12.dp + LocalFloatingBarPadding.current,
-                    ),
-                )
-                .verticalScroll(scrollState)
-                .padding(
-                    start = 16.dp,
-                    top = padding.calculateTopPadding() + 12.dp,
-                    end = 16.dp,
-                    bottom = padding.calculateBottomPadding() + 12.dp + LocalFloatingBarPadding.current,
-                ),
-            spacing = 12.dp,
-            first = {
-                if (uiState.isNoticeVisible) {
-                    NoticeCard(onHide = viewModel::hideNotice)
-                }
-
-                StatusCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    state = uiState.kernelpatchState,
-                    version = uiState.kernelpatchInstalledVersion,
-                    isExternal = uiState.isExternalMagisk,
-                    kernel = uiState.live.kernel,
-                    selinux = uiState.live.selinux,
-                    onInstallClicked = { showInstallDialog = true }
-                )
-
-                if (uiState.kernelpatchState != HomeViewModel.State.INVALID) {
-                    StatGrid(
-                        superuserCount = uiState.superuserCount,
-                        moduleCount = uiState.moduleCount,
-                        selinux = uiState.live.selinux,
-                        uptime = uiState.live.uptime,
-                    )
-                }
-
-                if (uiState.live.meters.isNotEmpty()) {
-                    ResourcesCard(meters = uiState.live.meters)
-                }
-            },
-            second = {
-                uiState.infoSections.forEach { section ->
-                    InfoSectionCard(section)
-                }
-            },
-        )
     }
 
     InstallDialog(
@@ -308,12 +340,11 @@ private fun RebootButton(
     }
 
     Box(modifier = modifier) {
-        IconButton(
-            onClick = { showMenu = true },
-        ) {
+        IconButton(onClick = { showMenu = true }) {
             Icon(
                 imageVector = Icons.Default.PowerSettingsNew,
                 contentDescription = stringResource(CoreR.string.reboot),
+                tint = colorScheme.onSurface,
             )
         }
         DropdownMenu(
@@ -325,7 +356,7 @@ private fun RebootButton(
             items.forEach { item ->
                 val isSafeMode = item.labelRes == CoreR.string.reboot_safe_mode
                 if (isSafeMode) {
-                    HorizontalDivider(
+                    M3Divider(
                         modifier = Modifier.padding(vertical = 4.dp),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
@@ -335,13 +366,13 @@ private fun RebootButton(
                         Modifier.semantics { toggleableState = ToggleableState(safeModeEnabled >= 2) }
                     } else Modifier,
                     text = {
-                        Text(
+                        M3Text(
                             text = stringResource(item.labelRes),
                             style = MaterialTheme.typography.bodyLarge
                         )
                     },
                     leadingIcon = {
-                        Icon(
+                        M3Icon(
                             imageVector = item.icon,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp)
@@ -349,7 +380,7 @@ private fun RebootButton(
                     },
                     trailingIcon = if (isSafeMode && safeModeEnabled >= 2) {
                         {
-                            Icon(
+                            M3Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
@@ -376,17 +407,17 @@ private fun NoticeCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+        colors = CardDefaults.defaultColors(
+            color = colorScheme.tertiaryContainer,
+            contentColor = colorScheme.onTertiaryContainer,
+        ),
+        insideMargin = PaddingValues(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 6.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(CoreR.string.home_notice_content),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                fontSize = 14.sp,
+                color = colorScheme.onTertiaryContainer,
                 modifier = Modifier
                     .weight(1f)
                     .padding(vertical = 6.dp)
@@ -396,7 +427,7 @@ private fun NoticeCard(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(CoreR.string.hide),
                     modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                    tint = colorScheme.onTertiaryContainer,
                 )
             }
         }
@@ -410,35 +441,23 @@ private fun InstallButton(
     modifier: Modifier = Modifier,
     isPrimary: Boolean = false,
 ) {
-    val buttonContent = @Composable {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        colors = if (isPrimary) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    ) {
         Icon(
             painter = painterResource(R.drawable.ic_download),
             contentDescription = null,
-            modifier = Modifier.size(ButtonDefaults.IconSize),
+            modifier = Modifier.size(18.dp),
         )
-        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Spacer(Modifier.width(6.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
         )
-    }
-
-    if (isPrimary) {
-        Button(
-            onClick = onClick,
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-            modifier = modifier,
-        ) {
-            buttonContent()
-        }
-    } else {
-        FilledTonalButton(
-            onClick = onClick,
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-            modifier = modifier,
-        ) {
-            buttonContent()
-        }
     }
 }
 
@@ -460,77 +479,76 @@ private fun StatusCard(
         HomeViewModel.State.UP_TO_DATE -> stringResource(CoreR.string.reinstall)
         HomeViewModel.State.LOADING -> null
     }
-    val containerColor = if (isInstalled) MaterialTheme.colorScheme.primaryContainer
-    else MaterialTheme.colorScheme.errorContainer
-    val contentColor = if (isInstalled) MaterialTheme.colorScheme.onPrimaryContainer
-    else MaterialTheme.colorScheme.onErrorContainer
+    val containerColor = if (isInstalled) colorScheme.primaryContainer else colorScheme.errorContainer
+    val contentColor = if (isInstalled) colorScheme.onPrimaryContainer else colorScheme.onErrorContainer
+    val statusIcon = if (isInstalled) Icons.Default.CheckCircle else Icons.Default.Warning
 
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-        ),
+        colors = CardDefaults.defaultColors(color = containerColor, contentColor = contentColor),
+        insideMargin = PaddingValues(0.dp),
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = if (isInstalled) Icons.Default.CheckCircle else Icons.Default.Warning,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // Large faded watermark icon, miuix/KernelSU style
+            Icon(
+                imageVector = statusIcon,
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 28.dp, y = (-8).dp)
+                    .size(132.dp),
+                tint = contentColor.copy(alpha = 0.12f),
+            )
+
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = stringResource(
+                        when (state) {
+                            HomeViewModel.State.INVALID -> CoreR.string.not_installed
+                            HomeViewModel.State.OUTDATED -> CoreR.string.home_status_outdated
+                            else -> if (isExternal) CoreR.string.home_status_external
+                            else CoreR.string.home_status_working
+                        }
+                    ),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = contentColor,
                 )
-                Spacer(Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
+                if (isInstalled) {
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = stringResource(
-                            when (state) {
-                                HomeViewModel.State.INVALID -> CoreR.string.not_installed
-                                HomeViewModel.State.OUTDATED -> CoreR.string.home_status_outdated
-                                else -> if (isExternal) CoreR.string.home_status_external
-                                else CoreR.string.home_status_working
-                            }
+                            CoreR.string.home_version_fmt,
+                            version.ifEmpty { stringResource(CoreR.string.not_available) }
                         ),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = contentColor.copy(alpha = 0.8f),
                     )
-                    if (isInstalled) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(
-                                CoreR.string.home_version_fmt,
-                                version.ifEmpty { stringResource(CoreR.string.not_available) }
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
                 }
+
                 if (actionLabel != null) {
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.height(14.dp))
                     InstallButton(
                         label = actionLabel,
                         onClick = onInstallClicked,
                         isPrimary = !isInstalled,
                     )
                 }
-            }
 
-            val chips = buildList {
-                if (kernel.isNotBlank()) add(Icons.Default.Code to kernel)
-                if (selinux.isNotBlank()) add(Icons.Default.Security to "SELinux: $selinux")
-                add(Icons.Default.Android to "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-                add(Icons.Default.Memory to (Build.SUPPORTED_ABIS.firstOrNull() ?: "-"))
-                add(Icons.Default.Smartphone to "${Build.MANUFACTURER} ${Build.MODEL}")
-            }
-            Spacer(Modifier.height(14.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                chips.forEach { (icon, text) -> InfoChip(icon, text, contentColor) }
+                val chips = buildList {
+                    if (kernel.isNotBlank()) add(Icons.Default.Code to kernel)
+                    if (selinux.isNotBlank()) add(Icons.Default.Security to "SELinux: $selinux")
+                    add(Icons.Default.Android to "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+                    add(Icons.Default.Memory to (Build.SUPPORTED_ABIS.firstOrNull() ?: "-"))
+                    add(Icons.Default.Smartphone to "${Build.MANUFACTURER} ${Build.MODEL}")
+                }
+                Spacer(Modifier.height(16.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    chips.forEach { (icon, text) -> InfoChip(icon, text, contentColor) }
+                }
             }
         }
     }
@@ -538,24 +556,28 @@ private fun StatusCard(
 
 @Composable
 private fun InfoChip(icon: ImageVector, text: String, contentColor: Color) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = contentColor.copy(alpha = 0.12f),
-        contentColor = contentColor,
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(contentColor.copy(alpha = 0.12f))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = contentColor,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -578,15 +600,11 @@ private fun StatGrid(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 label = stringResource(CoreR.string.superuser),
                 value = superuserCount.toString(),
-                container = MaterialTheme.colorScheme.secondaryContainer,
-                content = MaterialTheme.colorScheme.onSecondaryContainer,
             )
             StatTile(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 label = stringResource(CoreR.string.modules),
                 value = moduleCount.toString(),
-                container = MaterialTheme.colorScheme.secondaryContainer,
-                content = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
         Row(
@@ -599,16 +617,12 @@ private fun StatGrid(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 label = stringResource(CoreR.string.home_info_selinux),
                 value = selinux.ifBlank { "-" },
-                container = MaterialTheme.colorScheme.tertiaryContainer,
-                content = MaterialTheme.colorScheme.onTertiaryContainer,
                 compact = true,
             )
             StatTile(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 label = stringResource(CoreR.string.info_uptime),
                 value = uptime.ifBlank { "-" },
-                container = MaterialTheme.colorScheme.tertiaryContainer,
-                content = MaterialTheme.colorScheme.onTertiaryContainer,
                 compact = true,
             )
         }
@@ -619,31 +633,28 @@ private fun StatGrid(
 private fun StatTile(
     label: String,
     value: String,
-    container: Color,
-    content: Color,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = value,
-                style = if (compact) MaterialTheme.typography.titleLarge
-                else MaterialTheme.typography.headlineMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = colorScheme.onSurfaceVariantSummary,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = value,
+            fontSize = if (compact) 20.sp else 30.sp,
+            fontWeight = FontWeight.Bold,
+            color = colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -652,14 +663,15 @@ private fun ResourcesCard(
     meters: List<Meter>,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-            SectionHeader(icon = Icons.Default.Memory, title = stringResource(CoreR.string.home_sec_resources))
-            Spacer(Modifier.height(8.dp))
+    Column(modifier = modifier.fillMaxWidth()) {
+        SmallTitle(
+            text = stringResource(CoreR.string.home_sec_resources),
+            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        ) {
             meters.forEachIndexed { index, meter ->
                 MeterRow(meter)
                 if (index < meters.lastIndex) Spacer(Modifier.height(14.dp))
@@ -671,9 +683,12 @@ private fun ResourcesCard(
 @Composable
 private fun MeterRow(meter: Meter) {
     val progress by animateFloatAsState(targetValue = meter.fraction, label = "meter")
-    val color = if (meter.fraction > 0.9f && meter.label != CoreR.string.meter_battery) MaterialTheme.colorScheme.error
-    else if (meter.fraction < 0.15f && meter.label == CoreR.string.meter_battery) MaterialTheme.colorScheme.error
-    else MaterialTheme.colorScheme.primary
+    val isBattery = meter.label == CoreR.string.meter_battery
+    val barColor = if ((!isBattery && meter.fraction > 0.9f) || (isBattery && meter.fraction < 0.15f)) {
+        colorScheme.error
+    } else {
+        colorScheme.primary
+    }
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -681,60 +696,31 @@ private fun MeterRow(meter: Meter) {
         ) {
             Text(
                 text = stringResource(meter.label),
-                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
+                color = colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = meter.primary,
-                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 14.sp,
+                color = colorScheme.onSurface,
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         LinearProgressIndicator(
             progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp),
-            color = color,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ProgressIndicatorDefaults.progressIndicatorColors(foregroundColor = barColor),
+            height = 8.dp,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = meter.secondary,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            color = colorScheme.onSurfaceVariantSummary,
         )
     }
-}
-
-@Composable
-private fun SectionHeader(icon: ImageVector, title: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
-}
-
-private fun sectionIcon(@androidx.annotation.StringRes title: Int): ImageVector = when (title) {
-    CoreR.string.home_sec_root -> Icons.Default.Security
-    CoreR.string.home_sec_kernel -> Icons.Default.Code
-    CoreR.string.home_sec_security -> Icons.Default.Lock
-    CoreR.string.home_sec_android -> Icons.Default.Android
-    CoreR.string.home_sec_device -> Icons.Default.Smartphone
-    CoreR.string.home_sec_battery -> Icons.Default.BatteryFull
-    else -> Icons.Default.Info
 }
 
 @Composable
@@ -742,41 +728,46 @@ private fun InfoSectionCard(
     section: InfoSection,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        SelectionContainer {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                SectionHeader(icon = sectionIcon(section.title), title = stringResource(section.title))
-                Spacer(Modifier.height(4.dp))
-                section.rows.forEachIndexed { index, row ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Text(
-                            text = stringResource(row.label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(0.4f),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = row.value,
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.weight(0.6f),
-                        )
-                    }
-                    if (index < section.rows.lastIndex) {
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        )
+    Column(modifier = modifier.fillMaxWidth()) {
+        SmallTitle(
+            text = stringResource(section.title),
+            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        ) {
+            SelectionContainer {
+                Column {
+                    section.rows.forEachIndexed { index, row ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Text(
+                                text = stringResource(row.label),
+                                fontSize = 14.sp,
+                                color = colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.weight(0.4f),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = row.value,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colorScheme.onSurface,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.weight(0.6f),
+                            )
+                        }
+                        if (index < section.rows.lastIndex) {
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = colorScheme.outline.copy(alpha = 0.5f),
+                            )
+                        }
                     }
                 }
             }
@@ -800,7 +791,7 @@ private fun UninstallComposableDialog(
         dismissText = stringResource(CoreR.string.restore_img),
         onDismiss = onRestoreImage,
     ) {
-        Text(text = stringResource(CoreR.string.uninstall_kernelpatch_msg))
+        M3Text(text = stringResource(CoreR.string.uninstall_kernelpatch_msg))
     }
 }
 
@@ -827,7 +818,7 @@ private fun EnvFixComposableDialog(
         dismissText = stringResource(android.R.string.cancel),
         onDismiss = onDismiss,
     ) {
-        Text(
+        M3Text(
             text = stringResource(
                 if (needsFullFix) CoreR.string.env_full_fix_msg else CoreR.string.env_fix_msg
             )
