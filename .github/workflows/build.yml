@@ -1,0 +1,280 @@
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: Build type
+        type: choice
+        options: [both, debug, release]
+        default: both
+      publish:
+        description: Publish a GitHub release (needs the tag below)
+        type: boolean
+        default: false
+      tag:
+        description: Release tag, for example v1.0.1
+        type: string
+        default: ""
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+env:
+  BASE_VERSION: 30.7-KernelPatch
+  APP_NAME: KernelPatch
+
+jobs:
+  prepare:
+    name: Prepare
+    runs-on: ubuntu-24.04
+    outputs:
+      variants: ${{ steps.meta.outputs.variants }}
+      display_version: ${{ steps.meta.outputs.display_version }}
+      publish: ${{ steps.meta.outputs.publish }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Resolve build metadata
+        id: meta
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          INPUT_TYPE: ${{ inputs.build_type }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          publish=false
+          tag=""
+          if [[ "$REF" == refs/tags/* ]]; then
+            publish=true
+            tag="$REF_NAME"
+          elif [[ "$EVENT" == "workflow_dispatch" && "$INPUT_PUBLISH" == "true" ]]; then
+            if [[ -z "$INPUT_TAG" ]]; then
+              echo "::error::Set the tag input when publish is enabled"
+              exit 1
+            fi
+            publish=true
+            tag="$INPUT_TAG"
+          fi
+
+          if [[ "$publish" == "true" ]]; then
+            variants='["debug","release"]'
+            display_version="$tag"
+          else
+            display_version="dev-${SHA::8}"
+            if [[ "$EVENT" == "pull_request" ]]; then
+              variants='["debug"]'
+            else
+              case "${INPUT_TYPE:-both}" in
+                debug) variants='["debug"]' ;;
+                release) variants='["release"]' ;;
+                *) variants='["debug","release"]' ;;
+              esac
+            fi
+          fi
+
+          prerelease=false
+          if [[ "$tag" == *-* ]]; then
+            prerelease=true
+          fi
+
+          {
+            echo "variants=$variants"
+            echo "display_version=$display_version"
+            echo "publish=$publish"
+            echo "tag=$tag"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+
+  native:
+    name: Native ${{ matrix.variant }} ${{ matrix.abi }}
+    needs: prepare
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.prepare.outputs.variants) }}
+        abi: [arm64-v8a, armeabi-v7a, x86_64, x86]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup
+        with:
+          is-asset-build: ${{ github.event_name != 'pull_request' }}
+
+      - name: Write build config
+        shell: bash
+        env:
+          VARIANT: ${{ matrix.variant }}
+          ABIS: ${{ matrix.abi }}
+          DISPLAY_VERSION: ${{ needs.prepare.outputs.display_version }}
+          PUBLISH: ${{ needs.prepare.outputs.publish }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: bash .github/scripts/write-config.sh
+
+      - name: Build native binaries
+        shell: bash
+        run: |
+          flags=(-v)
+          if [[ "${{ matrix.variant }}" == "release" ]]; then
+            flags+=(-r)
+          fi
+          python3 build.py "${flags[@]}" native
+
+      - name: Upload native binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-${{ matrix.variant }}-${{ matrix.abi }}
+          path: native/out/${{ matrix.abi }}
+          if-no-files-found: error
+          retention-days: 3
+
+  app:
+    name: APK ${{ matrix.variant }} ${{ matrix.target.name }}
+    needs: [prepare, native]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.prepare.outputs.variants) }}
+        target:
+          - { name: arm64-v8a, abis: "arm64-v8a" }
+          - { name: armeabi-v7a, abis: "armeabi-v7a" }
+          - { name: x86_64, abis: "x86_64" }
+          - { name: x86, abis: "x86" }
+          - { name: universal, abis: "arm64-v8a,armeabi-v7a,x86_64,x86" }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup
+        with:
+          is-asset-build: ${{ github.event_name != 'pull_request' }}
+
+      - name: Download native binaries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: native-${{ matrix.variant }}-*
+          path: natives
+
+      - name: Place native binaries
+        shell: bash
+        env:
+          VARIANT: ${{ matrix.variant }}
+          ABIS: ${{ matrix.target.abis }}
+        run: |
+          for abi in ${ABIS//,/ }; do
+            mkdir -p "native/out/$abi"
+            cp -r "natives/native-$VARIANT-$abi/." "native/out/$abi/"
+          done
+          find native/out -type f | sort
+
+      - name: Write build config
+        shell: bash
+        env:
+          VARIANT: ${{ matrix.variant }}
+          ABIS: ${{ matrix.target.abis }}
+          DISPLAY_VERSION: ${{ needs.prepare.outputs.display_version }}
+          PUBLISH: ${{ needs.prepare.outputs.publish }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: bash .github/scripts/write-config.sh
+
+      - name: Build APK
+        shell: bash
+        run: |
+          flags=(-v)
+          if [[ "${{ matrix.variant }}" == "release" ]]; then
+            flags+=(-r)
+          fi
+          python3 build.py "${flags[@]}" app
+
+      - name: Rename APK
+        id: apk
+        shell: bash
+        env:
+          VARIANT: ${{ matrix.variant }}
+          TARGET: ${{ matrix.target.name }}
+          DISPLAY_VERSION: ${{ needs.prepare.outputs.display_version }}
+        run: |
+          src="out/app-$VARIANT.apk"
+          dst="out/${APP_NAME}-${DISPLAY_VERSION}-${TARGET}-${VARIANT}.apk"
+          mv "$src" "$dst"
+          echo "path=$dst" >> "$GITHUB_OUTPUT"
+          ls -lh "$dst"
+
+      - name: Verify APK signature
+        if: ${{ matrix.variant == 'release' }}
+        shell: bash
+        run: |
+          build_tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$build_tools/apksigner" verify --print-certs "${{ steps.apk.outputs.path }}"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-${{ matrix.variant }}-${{ matrix.target.name }}
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish release
+    needs: [prepare, app]
+    if: ${{ needs.prepare.outputs.publish == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download APKs
+        uses: actions/download-artifact@v8
+        with:
+          pattern: apk-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create checksums
+        shell: bash
+        working-directory: dist
+        run: |
+          sha256sum ./*.apk | sed 's# \./# #' > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            args=(--title "$TAG" --generate-notes --target "$TARGET_SHA")
+            if [[ "$PRERELEASE" == "true" ]]; then
+              args+=(--prerelease)
+            fi
+            gh release create "$TAG" dist/* "${args[@]}"
+          fi

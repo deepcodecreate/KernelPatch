@@ -1,0 +1,15 @@
+out
+build
+.gradle
+*.zip
+*.jks
+*.keystore
+*.apk
+*.log
+
+/config.prop
+/notes.md
+
+*.iml
+.idea
+local.properties

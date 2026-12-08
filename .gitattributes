@@ -1,0 +1,19 @@
+* text eol=lf
+
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+/tools/keys/** binary
+*.jar binary
+*.exe binary
+*.apk binary
+*.png binary
+*.jpg binary
+*.ttf binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.gz binary
+*.xz binary
+*.zip binary
+*.so binary
