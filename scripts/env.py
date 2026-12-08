@@ -93,7 +93,13 @@ def ensure_toolchain():
     except:
         error('Unmatched NDK. Please install/upgrade NDK with "build.py ndk"')
 
-    if sccache := shutil.which("sccache"):
+    sccache = shutil.which("sccache")
+    if sccache:
+        try:
+            subprocess.run([sccache, "--version"], check=True, capture_output=True)
+        except Exception:
+            sccache = None
+    if sccache:
         os.environ["RUSTC_WRAPPER"] = sccache
         os.environ["NDK_CCACHE"] = sccache
         os.environ["CARGO_INCREMENTAL"] = "0"

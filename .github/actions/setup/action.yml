@@ -25,40 +25,6 @@ runs:
         brew install make
         echo 'GNUMAKE=gmake' >> "$GITHUB_ENV"
 
-    - name: Cache sccache
-      uses: actions/cache@v5
-      if: ${{ github.event_name != 'pull_request' }}
-      with:
-        path: .sccache
-        key: sccache-${{ runner.os }}-${{ github.sha }}
-        restore-keys: sccache-${{ runner.os }}-
-
-    - name: Restore sccache
-      uses: actions/cache/restore@v5
-      if: ${{ github.event_name == 'pull_request' }}
-      with:
-        path: .sccache
-        key: sccache-${{ runner.os }}-${{ github.sha }}
-        restore-keys: sccache-${{ runner.os }}-
-
-    - name: Set up sccache
-      shell: bash
-      env:
-        SCCACHE_DIRECT: false
-        SCCACHE_DIR: ${{ github.workspace }}/.sccache
-        SCCACHE_CACHE_SIZE: ${{ inputs.is-asset-build == 'true' && '2G' || '300M'  }}
-        SCCACHE_IDLE_TIMEOUT: 0
-      run: |
-        bash $GITHUB_ACTION_PATH/sccache.sh
-        sccache --start-server
-        sccache -z
-
-    - name: Show sccache stats
-      uses: gacts/run-and-post-run@v1
-      with:
-        run: sccache -s
-        post: sccache -s
-
     - name: Set GRADLE_USER_HOME
       shell: bash
       run: echo "GRADLE_USER_HOME=$GITHUB_WORKSPACE/.gradle" >> "$GITHUB_ENV"
