@@ -27,11 +27,7 @@ for name in KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
   fi
 done
 
-cleaned=$(printf '%s' "${KEYSTORE_BASE64}" | tr -d ' \t\r\n"')
-if ! printf '%s' "${cleaned}" | base64 -d > release.jks 2>/dev/null; then
-  echo "::error::KEYSTORE_BASE64 is not valid base64 (length ${#cleaned}, expected about 5808). Re-copy the single base64 line."
-  exit 1
-fi
+printf '%s' "${KEYSTORE_BASE64}" | base64 -d > release.jks
 
 {
   echo "keyStore=release.jks"
