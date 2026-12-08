@@ -1,3 +1,5 @@
+#MAGISK_VERSION_STUB
+
 ui_print() {
   if $BOOTMODE; then
     echo "$1"

@@ -40,6 +40,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import su.kernelpatch.deepcode.ui.component.ToolbarIconButton
+import su.kernelpatch.deepcode.ui.component.toolbarIconTint
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -123,14 +125,15 @@ fun LogScreen(
                     title = { Text(stringResource(CoreR.string.logs)) },
                     actions = {
                         if (isKernelPatchLogPage) {
-                            IconButton(onClick = saveKernelPatchLog) {
+                            ToolbarIconButton(onClick = saveKernelPatchLog) {
                                 Icon(
                                     imageVector = Icons.Default.Download,
                                     contentDescription = stringResource(CoreR.string.menuSaveLog),
+                                    tint = toolbarIconTint(),
                                 )
                             }
                         }
-                        IconButton(
+                        ToolbarIconButton(
                             onClick = {
                                 if (isKernelPatchLogPage) viewModel.clearKernelPatchLog()
                                 else viewModel.clearLog()
@@ -139,6 +142,7 @@ fun LogScreen(
                             Icon(
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = stringResource(CoreR.string.menuClearLog),
+                                tint = toolbarIconTint(),
                             )
                         }
                     },

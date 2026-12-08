@@ -5,7 +5,11 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import su.kernelpatch.deepcode.arch.AsyncLoadViewModel
 import su.kernelpatch.deepcode.core.AppContext
+import su.kernelpatch.deepcode.core.data.kernelpatchdb.PolicyDao
 import su.kernelpatch.deepcode.core.ktx.concurrentMap
+import su.kernelpatch.deepcode.core.model.su.SuPolicy
+import su.kernelpatch.deepcode.core.su.SuEvents
+import kotlinx.coroutines.launch
 import su.kernelpatch.deepcode.ui.component.AppSortBy
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +63,30 @@ class DenyListViewModel : AsyncLoadViewModel() {
 
     private val _allApps = MutableStateFlow<List<DenyAppState>>(emptyList())
 
+    // Packages that already hold superuser access: they never belong in the deny list.
+    private val _grantedPackages = MutableStateFlow<Set<String>>(emptySet())
+
+    init {
+        viewModelScope.launch {
+            SuEvents.policyChanged.collect { refreshGranted() }
+        }
+    }
+
+    private suspend fun refreshGranted() {
+        val granted = withContext(Dispatchers.IO) {
+            runCatching {
+                val pm = AppContext.packageManager
+                PolicyDao().fetchAll()
+                    .filter { it.policy >= SuPolicy.ALLOW }
+                    .flatMap { policy ->
+                        pm.getPackagesForUid(PolicyDao.denormalizeUid(policy.uid))?.toList().orEmpty()
+                    }
+                    .toSet()
+            }.getOrDefault(emptySet())
+        }
+        _grantedPackages.value = granted
+    }
+
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
@@ -75,7 +103,7 @@ class DenyListViewModel : AsyncLoadViewModel() {
     val sortReverse: StateFlow<Boolean> = _sortReverse.asStateFlow()
 
     val filteredApps: StateFlow<List<DenyAppState>> = combine(
-        _allApps, _query, _showSystem, _showOS, _sortBy, _sortReverse
+        _allApps, _query, _showSystem, _showOS, _sortBy, _sortReverse, _grantedPackages
     ) { args ->
         @Suppress("UNCHECKED_CAST")
         val apps = args[0] as List<DenyAppState>
@@ -84,8 +112,10 @@ class DenyListViewModel : AsyncLoadViewModel() {
         val showOS = args[3] as Boolean
         val sort = args[4] as AppSortBy
         val reverse = args[5] as Boolean
+        val granted = args[6] as Set<String>
 
         val filtered = apps.filter { app ->
+            if (app.info.packageName in granted) return@filter false
             val passFilter = app.isChecked ||
                 app.initiallyChecked ||
                 ((showSys || !app.info.isSystemApp) &&
@@ -187,6 +217,7 @@ class DenyListViewModel : AsyncLoadViewModel() {
     }
 
     override suspend fun doLoadWork() {
+        refreshGranted()
         if (_allApps.value.isNotEmpty()) return
         _loading.value = true
         val apps = withContext(Dispatchers.Default) {

@@ -90,6 +90,8 @@ import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import su.kernelpatch.deepcode.ui.component.ToolbarIconButton
+import su.kernelpatch.deepcode.ui.component.toolbarIconTint
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Switch
@@ -199,7 +201,7 @@ fun ModuleScreen(
                         title = stringResource(CoreR.string.modules),
                         scrollBehavior = scrollBehavior,
                         actions = {
-                            IconButton(
+                            ToolbarIconButton(
                                 onClick = {
                                     if (searching) query = ""
                                     searching = !searching
@@ -208,7 +210,7 @@ fun ModuleScreen(
                                 Icon(
                                     imageVector = if (searching) Icons.Default.Close else Icons.Default.Search,
                                     contentDescription = stringResource(android.R.string.search_go),
-                                    tint = colorScheme.onSurface,
+                                    tint = toolbarIconTint(),
                                 )
                             }
                         },

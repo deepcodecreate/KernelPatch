@@ -19,6 +19,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.delay
 import su.kernelpatch.deepcode.ui.KernelPatchMiuixTheme
+import su.kernelpatch.deepcode.ui.component.ToolbarIconButton
+import su.kernelpatch.deepcode.ui.component.toolbarIconTint
 import su.kernelpatch.deepcode.ui.LocalFloatingBarPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -217,11 +219,11 @@ fun HomeScreen(
                         scrollBehavior = scrollBehavior,
                         actions = {
                             if (Info.env.isActive) {
-                                IconButton(onClick = { viewModel.onDeletePressed() }) {
+                                ToolbarIconButton(onClick = { viewModel.onDeletePressed() }) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
                                         contentDescription = stringResource(CoreR.string.uninstall_kernelpatch_title),
-                                        tint = colorScheme.onSurface,
+                                        tint = toolbarIconTint(),
                                     )
                                 }
                             }
@@ -330,11 +332,11 @@ private fun RebootButton(
     }
 
     Box(modifier = modifier) {
-        IconButton(onClick = { showMenu = true }) {
+        ToolbarIconButton(onClick = { showMenu = true }) {
             Icon(
                 imageVector = Icons.Default.PowerSettingsNew,
                 contentDescription = stringResource(CoreR.string.reboot),
-                tint = colorScheme.onSurface,
+                tint = toolbarIconTint(),
             )
         }
         DropdownMenu(
@@ -430,6 +432,7 @@ private fun InstallButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isPrimary: Boolean = false,
+    icon: ImageVector? = null,
 ) {
     Button(
         onClick = onClick,
@@ -437,11 +440,19 @@ private fun InstallButton(
         colors = if (isPrimary) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_download),
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-        )
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+        } else {
+            Icon(
+                painter = painterResource(R.drawable.ic_download),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+        }
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
@@ -522,6 +533,7 @@ private fun StatusCard(
                         label = actionLabel,
                         onClick = onInstallClicked,
                         isPrimary = !isInstalled,
+                        icon = if (state == HomeViewModel.State.UP_TO_DATE) Icons.Default.Refresh else null,
                     )
                 }
 
