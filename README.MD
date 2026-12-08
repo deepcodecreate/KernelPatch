@@ -1,47 +1,93 @@
-![](docs/images/logo.png)
+<p align="center">
+  <img src="docs/images/logo.png" alt="KernelPatch" width="128" height="128">
+</p>
 
-[![Downloads](https://img.shields.io/badge/dynamic/json?color=green&label=Downloads&query=totalString&url=https%3A%2F%2Fraw.githubusercontent.com%2Ftopjohnwu%2Fmagisk-files%2Fcount%2Fcount.json&cacheSeconds=1800)](https://raw.githubusercontent.com/topjohnwu/magisk-files/count/count.json)
+<h1 align="center">KernelPatch</h1>
 
-#### This is not an officially supported Google product
+<p align="center">
+  A Magisk-based suite for customizing Android, built and released with GitHub Actions.
+</p>
 
-## Introduction
+<p align="center">
+  <a href="https://github.com/deepcodecreate/KernelPatch/actions/workflows/build.yml"><img alt="Build" src="https://github.com/deepcodecreate/KernelPatch/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://github.com/deepcodecreate/KernelPatch/releases"><img alt="Release" src="https://img.shields.io/github/v/release/deepcodecreate/KernelPatch?include_prereleases"></a>
+  <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/license-GPLv3-blue.svg"></a>
+</p>
 
-Magisk is a suite of open source software for customizing Android, supporting devices higher than Android 7.0.<br>
-Some highlight features:
+---
 
-- **MagiskSU**: Provide root access for applications
-- **Magisk Modules**: Modify read-only partitions by installing modules
-- **MagiskBoot**: The most complete tool for unpacking and repacking Android boot images
-- **Zygisk**: Run code in every Android applications' processes
+## About
 
-## Downloads
+KernelPatch is a fork of [Magisk](https://github.com/topjohnwu/Magisk) (base version **30.7**) with its own name, icon and CI/CD pipeline.
+It targets devices running Android 7.0 or higher.
 
-[Github](https://github.com/topjohnwu/Magisk/releases) is the only source where you can get official Magisk information and downloads.
+Features inherited from Magisk:
 
-## Useful Links
+- **MagiskSU**: root access for applications
+- **Magisk Modules**: modify read-only partitions by installing modules
+- **MagiskBoot**: unpack and repack Android boot images
+- **MagiskPolicy**: load, patch and compile SELinux policy
+- **Zygisk**: run code inside every Android application's process
 
-- [Installation Instruction](https://topjohnwu.github.io/Magisk/install.html)
-- [Building and Development](https://topjohnwu.github.io/Magisk/build.html)
-- [Magisk Documentation](https://topjohnwu.github.io/Magisk/)
-- [Zygisk module sample](https://github.com/topjohnwu/zygisk-module-sample)
+> [!NOTE]
+> KernelPatch is an independent project. It is not affiliated with or endorsed by Magisk or its authors.
 
-## CI Builds and Releases
+## Download
 
-Every push and pull request builds the native binaries and the app with GitHub Actions
-(`.github/workflows/build.yml`). Native code is compiled in CI for each ABI
-(`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`) and packed into one APK per ABI plus a universal APK,
-for both debug and release variants.
+Get the latest APK from the [Releases](https://github.com/deepcodecreate/KernelPatch/releases) page.
 
-Publishing a release:
+| File | Use for |
+| --- | --- |
+| `*-universal.apk` | Any device (largest file) |
+| `*-arm64-v8a.apk` | Most modern phones |
+| `*-armeabi-v7a.apk` | Older 32-bit ARM devices |
+| `*-x86_64.apk`, `*-x86.apk` | Emulators and x86 devices |
+
+Every release includes `SHA256SUMS.txt` so you can verify your download:
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+## Installation
+
+Rooting a device can brick it and may void your warranty. You do it at your own risk.
+The installation process is the same as upstream Magisk, so follow the
+[official installation guide](https://topjohnwu.github.io/Magisk/install.html) and use the KernelPatch APK in place of the Magisk app.
+More details are in the [`docs`](docs) folder.
+
+## Building
+
+Requirements: Python 3, JDK 17+, Android SDK and the Rust toolchain. The full guide is in [docs/build.md](docs/build.md).
+
+```bash
+# Debug build of everything
+python3 build.py all
+
+# Release build (needs signing config, see config.prop.sample)
+python3 build.py -r all
+
+# Native binaries only
+python3 build.py native
+```
+
+Copy `config.prop.sample` to `config.prop` to set the version, output folder, ABI list and signing keys.
+`config.prop` is ignored by git and must never be committed.
+
+## CI and Releases
+
+Every push and pull request runs `.github/workflows/build.yml`. It compiles the native code for each ABI
+(`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`) and packs one APK per ABI plus a universal APK, for both debug and release variants.
+
+To publish a release:
 
 ```bash
 git tag v1.0.1
 git push origin v1.0.1
 ```
 
-Pushing a `v*` tag builds everything, signs the release APKs and uploads all APKs with a
-`SHA256SUMS.txt` file to the GitHub release of that tag (it is created automatically if it does not
-exist). A release can also be started by hand from the Actions tab with the `publish` and `tag` inputs.
+Pushing a `v*` tag builds everything, signs the release APKs and uploads them with `SHA256SUMS.txt` to the GitHub release of that tag.
+A release can also be started by hand from the **Actions** tab using the `publish` and `tag` inputs.
 
 Release signing uses these repository secrets (Settings, Secrets and variables, Actions):
 
@@ -52,36 +98,17 @@ Release signing uses these repository secrets (Settings, Secrets and variables, 
 | `KEY_ALIAS` | Key alias |
 | `KEY_PASSWORD` | Key password |
 
-The app version name shown in the app comes from the tag; `BASE_VERSION` in the workflow sets the
-internal version string.
-
 ## Bug Reports
 
-**Only bug reports from Debug builds will be accepted.**
-
-For installation issues, upload both boot image and install logs.<br>
-For Magisk issues, upload boot logcat or dmesg.<br>
-For Magisk app crashes, record and upload the logcat when the crash occurs.
-
-## Translation Contributions
-
-Default string resources for the Magisk app are located here:
-
-- `app/core/src/main/res/values/strings.xml`
-
-Translate each and place them in the respective locations (`[module]/src/main/res/values-[lang]/strings.xml`).
+Please open an [issue](https://github.com/deepcodecreate/KernelPatch/issues) and attach logs from a **debug** build.
+Reports without logs cannot be investigated.
 
 ## License
 
-    Magisk, including all git submodules are free software:
-    you can redistribute it and/or modify it under the terms of the
-    GNU General Public License as published by the Free Software Foundation,
-    either version 3 of the License, or (at your option) any later version.
+KernelPatch is free software licensed under the [GNU General Public License v3.0](LICENSE), the same license as Magisk.
+Third-party components under `native/src/external` keep their own licenses.
 
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
+## Credits
 
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+- [Magisk](https://github.com/topjohnwu/Magisk) by John Wu and contributors, the project this one is based on
+- Every open-source library bundled in this repository, see the license files in each folder
