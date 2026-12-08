@@ -1,10 +1,9 @@
-out
-build
+/out
+/build
+/app/build/
+/app/*/build/
+/app/*/*/build/
 .gradle
-*.zip
-*.jks
-*.keystore
-*.apk
 *.log
 
 /config.prop
