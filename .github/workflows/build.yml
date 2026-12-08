@@ -207,7 +207,15 @@ jobs:
           if [[ "${{ matrix.variant }}" == "release" ]]; then
             flags+=(-r)
           fi
-          python3 build.py "${flags[@]}" app
+          # Maven Central sometimes answers 429 (Too Many Requests); retry with backoff
+          for attempt in 1 2 3 4; do
+            if python3 build.py "${flags[@]}" app; then
+              exit 0
+            fi
+            echo "::warning::APK build failed (attempt $attempt/4), retrying..."
+            sleep $((attempt * 45))
+          done
+          exit 1
 
       - name: Rename APK
         id: apk
