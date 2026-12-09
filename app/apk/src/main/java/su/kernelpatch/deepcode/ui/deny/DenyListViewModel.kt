@@ -63,7 +63,6 @@ class DenyListViewModel : AsyncLoadViewModel() {
 
     private val _allApps = MutableStateFlow<List<DenyAppState>>(emptyList())
 
-    // Packages that already hold superuser access: they never belong in the deny list.
     private val _grantedPackages = MutableStateFlow<Set<String>>(emptySet())
 
     init {

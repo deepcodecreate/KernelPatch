@@ -12,6 +12,9 @@ sealed interface Route : NavKey, Parcelable {
     data object DenyList : Route
 
     @Parcelize
+    data object Log : Route
+
+    @Parcelize
     data class Flash(
         val action: String,
         val additionalData: String? = null,

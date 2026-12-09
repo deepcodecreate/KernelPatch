@@ -47,6 +47,8 @@ import su.kernelpatch.deepcode.ui.component.ConfirmResult
 import su.kernelpatch.deepcode.ui.component.rememberConfirmDialog
 import su.kernelpatch.deepcode.ui.deny.DenyListScreen
 import su.kernelpatch.deepcode.ui.deny.DenyListViewModel
+import su.kernelpatch.deepcode.ui.log.LogScreen
+import su.kernelpatch.deepcode.ui.log.LogViewModel
 import su.kernelpatch.deepcode.ui.flash.FlashScreen
 import su.kernelpatch.deepcode.ui.flash.FlashUtils
 import su.kernelpatch.deepcode.ui.flash.FlashViewModel
@@ -162,6 +164,11 @@ class MainActivity : ComponentActivity(), SplashScreenHost {
                                     val vm: DenyListViewModel = viewModel(factory = VMFactory)
                                     LaunchedEffect(Unit) { vm.startLoading() }
                                     DenyListScreen(vm, onBack = { navigator.pop() })
+                                }
+                                entry<Route.Log> { _ ->
+                                    val vm: LogViewModel = viewModel(factory = VMFactory)
+                                    LaunchedEffect(Unit) { vm.startLoadingIfStale(3_000) }
+                                    LogScreen(vm, onBack = { navigator.pop() })
                                 }
                                 entry<Route.Flash> { key ->
                                     val vm: FlashViewModel = viewModel(factory = VMFactory)

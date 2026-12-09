@@ -10,6 +10,7 @@ import su.kernelpatch.deepcode.core.AppContext
 import su.kernelpatch.deepcode.core.BuildConfig
 import su.kernelpatch.deepcode.core.Config
 import su.kernelpatch.deepcode.core.Info
+import su.kernelpatch.deepcode.ui.navigation.Route
 import su.kernelpatch.deepcode.core.ktx.await
 import su.kernelpatch.deepcode.ui.deny.DenyListDefaults
 import su.kernelpatch.deepcode.core.ktx.reboot
@@ -136,6 +137,10 @@ class HomeViewModel(
         } catch (e: ActivityNotFoundException) {
             AppContext.toast(CoreR.string.open_link_failed_toast, Toast.LENGTH_SHORT)
         }
+    }
+
+    fun navigateToLogs() {
+        navigateTo(Route.Log)
     }
 
     fun onDeletePressed() {

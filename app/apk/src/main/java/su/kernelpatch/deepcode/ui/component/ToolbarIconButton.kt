@@ -14,7 +14,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
-/** Round, theme-coloured icon button used in the toolbars. */
 @Composable
 fun ToolbarIconButton(
     onClick: () -> Unit,

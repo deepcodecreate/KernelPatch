@@ -43,6 +43,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
@@ -91,7 +92,6 @@ import su.kernelpatch.deepcode.ui.component.AdaptiveColumns
 import su.kernelpatch.deepcode.ui.component.LoadingDialog
 import su.kernelpatch.deepcode.ui.component.KernelPatchDialog
 import su.kernelpatch.deepcode.ui.component.onlyHorizontal
-import su.kernelpatch.deepcode.ui.component.verticalScrollbar
 import su.kernelpatch.deepcode.ui.install.InstallDialog
 import su.kernelpatch.deepcode.ui.install.InstallViewModel
 import su.kernelpatch.deepcode.ui.navigation.LocalNavigator
@@ -218,17 +218,28 @@ fun HomeScreen(
                         title = stringResource(CoreR.string.section_home),
                         scrollBehavior = scrollBehavior,
                         actions = {
-                            if (Info.env.isActive) {
-                                ToolbarIconButton(onClick = { viewModel.onDeletePressed() }) {
+                            ToolbarIconButton(onClick = { viewModel.navigateToLogs() }) {
+                                Icon(
+                                    imageVector = Icons.Default.BugReport,
+                                    contentDescription = stringResource(CoreR.string.logs),
+                                    tint = toolbarIconTint(),
+                                )
+                            }
+                            if (uiState.kernelpatchState == HomeViewModel.State.UP_TO_DATE) {
+                                ToolbarIconButton(onClick = { showInstallDialog = true }) {
                                     Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = stringResource(CoreR.string.uninstall_kernelpatch_title),
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = stringResource(CoreR.string.reinstall),
                                         tint = toolbarIconTint(),
                                     )
                                 }
                             }
                             if (Info.isRooted) {
-                                RebootButton()
+                                RebootButton(
+                                    onUninstall = if (Info.env.isActive) {
+                                        { viewModel.onDeletePressed() }
+                                    } else null,
+                                )
                             }
                         },
                     )
@@ -241,13 +252,6 @@ fun HomeScreen(
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
                         .consumeWindowInsets(padding)
                         .padding(padding.onlyHorizontal())
-                        .verticalScrollbar(
-                            scrollState,
-                            contentPadding = PaddingValues(
-                                top = padding.calculateTopPadding() + 12.dp,
-                                bottom = padding.calculateBottomPadding() + 12.dp + LocalFloatingBarPadding.current,
-                            ),
-                        )
                         .verticalScroll(scrollState)
                         .padding(
                             start = 12.dp,
@@ -279,10 +283,6 @@ fun HomeScreen(
                                 uptime = uiState.live.uptime,
                             )
                         }
-
-                        if (uiState.live.meters.isNotEmpty()) {
-                            ResourcesCard(meters = uiState.live.meters)
-                        }
                     },
                     second = {
                         uiState.infoSections.forEach { section ->
@@ -303,7 +303,8 @@ fun HomeScreen(
 
 @Composable
 private fun RebootButton(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onUninstall: (() -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -329,6 +330,9 @@ private fun RebootButton(
                 safeModeEnabled = newVal
             })
         }
+        if (onUninstall != null) {
+            add(RebootOption(CoreR.string.uninstall_kernelpatch_title, Icons.Default.Delete) { onUninstall() })
+        }
     }
 
     Box(modifier = modifier) {
@@ -347,7 +351,7 @@ private fun RebootButton(
         ) {
             items.forEach { item ->
                 val isSafeMode = item.labelRes == CoreR.string.reboot_safe_mode
-                if (isSafeMode) {
+                if (isSafeMode || item.labelRes == CoreR.string.uninstall_kernelpatch_title) {
                     M3Divider(
                         modifier = Modifier.padding(vertical = 4.dp),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
@@ -432,7 +436,6 @@ private fun InstallButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isPrimary: Boolean = false,
-    icon: ImageVector? = null,
 ) {
     Button(
         onClick = onClick,
@@ -440,19 +443,11 @@ private fun InstallButton(
         colors = if (isPrimary) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-        } else {
-            Icon(
-                painter = painterResource(R.drawable.ic_download),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-        }
+        Icon(
+            painter = painterResource(R.drawable.ic_download),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
@@ -477,7 +472,7 @@ private fun StatusCard(
     val actionLabel = when (state) {
         HomeViewModel.State.OUTDATED -> stringResource(CoreR.string.update)
         HomeViewModel.State.INVALID -> stringResource(CoreR.string.install)
-        HomeViewModel.State.UP_TO_DATE -> stringResource(CoreR.string.reinstall)
+        HomeViewModel.State.UP_TO_DATE -> null
         HomeViewModel.State.LOADING -> null
     }
     val containerColor = if (isInstalled) colorScheme.primaryContainer else colorScheme.errorContainer
@@ -533,7 +528,6 @@ private fun StatusCard(
                         label = actionLabel,
                         onClick = onInstallClicked,
                         isPrimary = !isInstalled,
-                        icon = if (state == HomeViewModel.State.UP_TO_DATE) Icons.Default.Refresh else null,
                     )
                 }
 
@@ -656,71 +650,6 @@ private fun StatTile(
             color = colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun ResourcesCard(
-    meters: List<Meter>,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        SmallTitle(
-            text = stringResource(CoreR.string.home_sec_resources),
-            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-        )
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        ) {
-            meters.forEachIndexed { index, meter ->
-                MeterRow(meter)
-                if (index < meters.lastIndex) Spacer(Modifier.height(14.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun MeterRow(meter: Meter) {
-    val progress by animateFloatAsState(targetValue = meter.fraction, label = "meter")
-    val isBattery = meter.label == CoreR.string.meter_battery
-    val barColor = if ((!isBattery && meter.fraction > 0.9f) || (isBattery && meter.fraction < 0.15f)) {
-        colorScheme.error
-    } else {
-        colorScheme.primary
-    }
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(meter.label),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = meter.primary,
-                fontSize = 14.sp,
-                color = colorScheme.onSurface,
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ProgressIndicatorDefaults.progressIndicatorColors(foregroundColor = barColor),
-            height = 8.dp,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = meter.secondary,
-            fontSize = 12.sp,
-            color = colorScheme.onSurfaceVariantSummary,
         )
     }
 }

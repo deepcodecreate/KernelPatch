@@ -30,6 +30,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.Badge
@@ -91,7 +92,8 @@ import su.kernelpatch.deepcode.core.R as CoreR
 @Composable
 fun LogScreen(
     viewModel: LogViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -123,6 +125,17 @@ fun LogScreen(
             ) {
                 TopAppBar(
                     title = { Text(stringResource(CoreR.string.logs)) },
+                    navigationIcon = {
+                        if (onBack != null) {
+                            ToolbarIconButton(onClick = onBack) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = null,
+                                    tint = toolbarIconTint(),
+                                )
+                            }
+                        }
+                    },
                     actions = {
                         if (isKernelPatchLogPage) {
                             ToolbarIconButton(onClick = saveKernelPatchLog) {

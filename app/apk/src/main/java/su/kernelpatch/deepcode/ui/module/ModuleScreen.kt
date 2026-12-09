@@ -301,8 +301,8 @@ fun ModuleScreen(
                             end = 12.dp,
                             bottom = listBottomPadding,
                         ),
-                        verticalItemSpacing = 12.dp,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalItemSpacing = 8.dp,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         if (searching) {
                             item(key = "search", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
@@ -428,7 +428,7 @@ private fun ModuleCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(16.dp),
+        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         onClick = if (hasDescription) {
             { expanded = !expanded }
         } else null
@@ -444,23 +444,18 @@ private fun ModuleCard(
             ) {
                 Text(
                     text = item.module.name,
-                    fontSize = 17.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight(550),
                     color = colorScheme.onSurface.copy(alpha = dim),
                     textDecoration = textDecoration,
                 )
                 Text(
-                    text = stringResource(CoreR.string.home_version_fmt, item.module.version),
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 2.dp),
-                    fontWeight = FontWeight(550),
-                    color = colorScheme.onSurfaceVariantSummary.copy(alpha = dim),
-                    textDecoration = textDecoration,
-                )
-                Text(
-                    text = stringResource(CoreR.string.module_author_fmt, item.module.author),
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(bottom = 1.dp),
+                    text = stringResource(CoreR.string.home_version_fmt, item.module.version) +
+                        "  ·  " + stringResource(CoreR.string.module_author_fmt, item.module.author),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 1.dp),
                     fontWeight = FontWeight(550),
                     color = colorScheme.onSurfaceVariantSummary.copy(alpha = dim),
                     textDecoration = textDecoration,
@@ -478,7 +473,7 @@ private fun ModuleCard(
         if (hasDescription) {
             Text(
                 text = item.module.description,
-                fontSize = 14.sp,
+                fontSize = 12.sp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 2.dp)
@@ -486,7 +481,7 @@ private fun ModuleCard(
                 color = colorScheme.onSurfaceVariantSummary.copy(alpha = dim),
                 textDecoration = textDecoration,
                 overflow = if (expanded) TextOverflow.Clip else TextOverflow.Ellipsis,
-                maxLines = if (expanded) Int.MAX_VALUE else 4,
+                maxLines = if (expanded) Int.MAX_VALUE else 2,
             )
         }
 
@@ -495,13 +490,13 @@ private fun ModuleCard(
                 text = textHolder(item.noticeText),
                 fontSize = 12.sp,
                 fontWeight = FontWeight(550),
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = 4.dp),
                 color = colorScheme.primary,
             )
         }
 
         HorizontalDivider(
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier.padding(vertical = 6.dp),
             thickness = 0.5.dp,
             color = colorScheme.outline.copy(alpha = 0.5f)
         )
@@ -514,8 +509,8 @@ private fun ModuleCard(
             ) {
                 Row(
                     modifier = Modifier
-                        .heightIn(min = 35.dp)
-                        .widthIn(min = 35.dp)
+                        .heightIn(min = 30.dp)
+                        .widthIn(min = 30.dp)
                         .clip(CircleShape)
                         .background(secondaryContainer)
                         .clickable(
@@ -531,7 +526,7 @@ private fun ModuleCard(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(20.dp),
                         imageVector = Icons.Rounded.PlayArrow,
                         tint = actionIconTint,
                         contentDescription = stringResource(CoreR.string.module_action)
@@ -542,7 +537,7 @@ private fun ModuleCard(
                             text = stringResource(CoreR.string.module_action),
                             color = actionIconTint,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 15.sp,
+                            fontSize = 13.sp,
                         )
                     }
                 }
@@ -559,8 +554,8 @@ private fun ModuleCard(
                     modifier = Modifier.padding(end = 8.dp),
                     backgroundColor = updateBg,
                     enabled = !item.isRemoved,
-                    minHeight = 35.dp,
-                    minWidth = 35.dp,
+                    minHeight = 30.dp,
+                    minWidth = 30.dp,
                     onClick = { onUpdateClick(item.module.updateInfo) },
                 ) {
                     Row(
@@ -569,7 +564,7 @@ private fun ModuleCard(
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Icon(
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(16.dp),
                             imageVector = MiuixIcons.Symbol.UploadCloud.toImageVector(),
                             tint = updateTint,
                             contentDescription = stringResource(CoreR.string.update),
@@ -579,15 +574,15 @@ private fun ModuleCard(
                             text = stringResource(CoreR.string.update),
                             color = updateTint,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 15.sp
+                            fontSize = 13.sp
                         )
                     }
                 }
             }
 
             IconButton(
-                minHeight = 35.dp,
-                minWidth = 35.dp,
+                minHeight = 30.dp,
+                minWidth = 30.dp,
                 enabled = !item.isUpdated,
                 onClick = { viewModel.toggleRemove(item) },
                 backgroundColor = if (item.isRemoved) secondaryContainer.copy(alpha = 0.8f) else secondaryContainer,
@@ -597,7 +592,7 @@ private fun ModuleCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(16.dp),
                         imageVector = if (item.isRemoved) {
                             MiuixIcons.Symbol.Undo.toImageVector()
                         } else {
@@ -615,7 +610,7 @@ private fun ModuleCard(
                             ),
                             color = actionIconTint,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 15.sp
+                            fontSize = 13.sp
                         )
                     }
                 }

@@ -80,8 +80,6 @@ import su.kernelpatch.deepcode.core.model.module.LocalModule
 import su.kernelpatch.deepcode.ui.home.HomeScreen
 import su.kernelpatch.deepcode.ui.home.HomeViewModel
 import su.kernelpatch.deepcode.ui.install.InstallViewModel
-import su.kernelpatch.deepcode.ui.log.LogScreen
-import su.kernelpatch.deepcode.ui.log.LogViewModel
 import su.kernelpatch.deepcode.ui.module.ModuleScreen
 import su.kernelpatch.deepcode.ui.module.ModuleViewModel
 import su.kernelpatch.deepcode.ui.navigation.CollectNavEvents
@@ -98,7 +96,6 @@ enum class Tab(val titleRes: Int, val iconRes: Int) {
     MODULES(CoreR.string.modules, R.drawable.ic_module),
     SUPERUSER(CoreR.string.superuser, CoreR.drawable.ic_superuser),
     HOME(CoreR.string.section_home, R.drawable.ic_home),
-    LOG(CoreR.string.logs, R.drawable.ic_bug),
     SETTINGS(CoreR.string.settings, R.drawable.ic_settings);
 }
 
@@ -239,16 +236,6 @@ fun MainScreen(
                             isFabAtBottom = isBar,
                             contentFocusRequester = superuserContentFocusRequester,
                         )
-                    }
-                    Tab.LOG -> {
-                        val vm: LogViewModel = viewModel(factory = VMFactory)
-                        LaunchedEffect(isCurrentPage) {
-                            if (isCurrentPage) {
-                                awaitPagerSettled(pagerState)
-                                vm.startLoadingIfStale(3_000)
-                            }
-                        }
-                        LogScreen(vm)
                     }
                     Tab.MODULES -> {
                         val vm: ModuleViewModel = viewModel(factory = VMFactory)
