@@ -326,37 +326,12 @@ private fun AppSettingsSection(
 ) {
     SmallTitle(text = stringResource(CoreR.string.home_app_title))
     SettingsGroup(modifier = modifier.fillMaxWidth()) {
-        SettingsDropdown(
-            title = stringResource(CoreR.string.settings_update_channel_title),
-            icon = Icons.Rounded.SystemUpdate,
-            items = stringArrayResource(CoreR.array.update_channel).asList(),
-            selectedIndex = uiState.selectedUpdateChannelIndex,
-            onSelectedIndexChange = onUpdateChannelSelected
-        )
-
-        if (uiState.isCustomChannel) {
-            SettingsArrow(
-                title = stringResource(CoreR.string.settings_update_custom),
-                icon = Icons.Rounded.Link,
-                summary = uiState.customChannelUrl.ifBlank { null },
-                onClick = onOpenCustomUrlDialog
-            )
-        }
-
         SettingsSwitch(
             title = stringResource(CoreR.string.settings_doh_title),
             icon = Icons.Rounded.Dns,
             summary = stringResource(CoreR.string.settings_doh_description),
             checked = uiState.dohEnabled,
             onCheckedChange = onToggleDoh
-        )
-
-        SettingsSwitch(
-            title = stringResource(CoreR.string.settings_check_update_title),
-            icon = Icons.Rounded.Update,
-            summary = stringResource(CoreR.string.settings_check_update_summary),
-            checked = uiState.checkUpdateEnabled,
-            onCheckedChange = onToggleCheckUpdate
         )
 
         SettingsArrow(

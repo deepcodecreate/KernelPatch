@@ -22,7 +22,7 @@ on:
         default: ""
 
 concurrency:
-  group: build-${{ github.workflow }}-${{ github.ref }}
+  group: build-${{ github.workflow }}-${{ github.ref }}-${{ inputs.tag }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
@@ -261,6 +261,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
       - name: Download APKs
         uses: actions/download-artifact@v8
         with:
@@ -297,10 +300,19 @@ jobs:
           PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
           TARGET_SHA: ${{ github.sha }}
         run: |
+          notes=".github/release-notes/$TAG.md"
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
+            if [[ -f "$notes" ]]; then
+              gh release edit "$TAG" --notes-file "$notes"
+            fi
           else
-            args=(--title "$TAG" --generate-notes --target "$TARGET_SHA")
+            args=(--title "$TAG" --target "$TARGET_SHA")
+            if [[ -f "$notes" ]]; then
+              args+=(--notes-file "$notes")
+            else
+              args+=(--generate-notes)
+            fi
             if [[ "$PRERELEASE" == "true" ]]; then
               args+=(--prerelease)
             fi

@@ -1,0 +1,33 @@
+name: Auto release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/release-notes/v*.md"
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    name: Start release build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Dispatch build for unreleased notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for f in .github/release-notes/v*.md; do
+            tag="$(basename "$f" .md)"
+            if gh release view "$tag" > /dev/null 2>&1; then
+              continue
+            fi
+            gh workflow run build.yml --ref main -f build_type=both -f publish=true -f tag="$tag"
+          done

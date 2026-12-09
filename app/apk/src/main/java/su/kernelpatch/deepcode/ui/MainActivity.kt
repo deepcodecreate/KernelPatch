@@ -113,12 +113,6 @@ class MainActivity : ComponentActivity(), SplashScreenHost {
     override fun onCreateUi(savedInstanceState: Bundle?) {
         showUnsupportedMessage()
 
-        if (savedInstanceState == null && Config.checkUpdate) {
-            extension.withPermission(Manifest.permission.POST_NOTIFICATIONS) {
-                Config.checkUpdate = it
-            }
-        }
-
         val initialTab = getRequestedTab(intent) ?: Tab.HOME.ordinal
 
         setContent {
