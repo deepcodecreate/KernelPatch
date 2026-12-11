@@ -15,6 +15,7 @@ import su.kernelpatch.deepcode.core.ktx.getLabel
 import su.kernelpatch.deepcode.core.model.su.SuPolicy
 import su.kernelpatch.deepcode.core.su.SuEvents
 import su.kernelpatch.deepcode.ui.component.AppSortBy
+import su.kernelpatch.deepcode.ui.deny.DenyListDefaults
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -178,6 +179,7 @@ class SuperuserGrantViewModel(
                 return@launch
             }
 
+            DenyListDefaults.syncExemptions()
             SuEvents.notifyPolicyChanged()
         }
     }

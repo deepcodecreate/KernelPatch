@@ -16,6 +16,7 @@ import su.kernelpatch.deepcode.core.ktx.getLabel
 import su.kernelpatch.deepcode.core.model.su.SuPolicy
 import su.kernelpatch.deepcode.core.su.SuEvents
 import su.kernelpatch.deepcode.ui.component.AppIconCache
+import su.kernelpatch.deepcode.ui.deny.DenyListDefaults
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -193,15 +194,24 @@ class SuperuserViewModel(
         showToast(AppContext.getString(res, item.appName))
     }
 
+    private fun syncDenyList() {
+        viewModelScope.launch {
+            writeLock.withLock { }
+            DenyListDefaults.syncExemptions()
+        }
+    }
+
     fun togglePolicy(item: PolicyItem) {
         updateItem(item.uid) {
             it.copy(policyValue = if (it.isEnabled) SuPolicy.DENY else SuPolicy.ALLOW)
         }
+        syncDenyList()
     }
 
     fun toggleRestrict(item: PolicyItem) {
         updateItem(item.uid) {
             it.copy(policyValue = if (it.isRestricted) SuPolicy.ALLOW else SuPolicy.RESTRICT)
         }
+        syncDenyList()
     }
 }

@@ -109,6 +109,7 @@ class HomeViewModel(
         _uiState.update { it.copy(infoSections = sections, live = live) }
         ensureEnv()
         DenyListDefaults.applyOnce()
+        DenyListDefaults.syncExemptions()
     }
 
     fun refreshLive() {

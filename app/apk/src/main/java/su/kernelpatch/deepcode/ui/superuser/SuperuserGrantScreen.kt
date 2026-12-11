@@ -45,6 +45,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import su.kernelpatch.deepcode.ui.component.AppSortFilterActions
+import su.kernelpatch.deepcode.ui.component.ToolbarIconButton
+import su.kernelpatch.deepcode.ui.component.toolbarIconTint
 import su.kernelpatch.deepcode.ui.component.rememberBiometricAuth
 import su.kernelpatch.deepcode.ui.component.verticalScrollbar
 import su.kernelpatch.deepcode.core.R as CoreR
@@ -83,7 +85,7 @@ fun SuperuserGrantScreen(
             TopAppBar(
                 title = { Text(stringResource(CoreR.string.superuser_grant)) },
                 navigationIcon = {
-                    IconButton(
+                    ToolbarIconButton(
                         onClick = {
                             if (query.isNotEmpty()) {
                                 viewModel.setQuery("")
@@ -95,6 +97,7 @@ fun SuperuserGrantScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(CoreR.string.back),
+                            tint = toolbarIconTint(),
                         )
                     }
                 },

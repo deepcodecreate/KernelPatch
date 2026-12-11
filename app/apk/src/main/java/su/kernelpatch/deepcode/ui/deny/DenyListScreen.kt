@@ -74,6 +74,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import su.kernelpatch.deepcode.ui.component.AppIcon
 import su.kernelpatch.deepcode.ui.component.AppSortFilterActions
+import su.kernelpatch.deepcode.ui.component.ToolbarIconButton
+import su.kernelpatch.deepcode.ui.component.toolbarIconTint
 import su.kernelpatch.deepcode.ui.component.verticalScrollbar
 import su.kernelpatch.deepcode.core.R as CoreR
 
@@ -108,7 +110,7 @@ fun DenyListScreen(
             TopAppBar(
                 title = { Text(stringResource(CoreR.string.denylist)) },
                 navigationIcon = {
-                    IconButton(
+                    ToolbarIconButton(
                         onClick = {
                             if (query.isNotEmpty()) {
                                 viewModel.setQuery("")
@@ -120,6 +122,7 @@ fun DenyListScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(CoreR.string.back),
+                            tint = toolbarIconTint(),
                         )
                     }
                 },

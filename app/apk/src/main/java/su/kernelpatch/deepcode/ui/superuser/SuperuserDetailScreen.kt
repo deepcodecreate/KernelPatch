@@ -50,6 +50,8 @@ import su.kernelpatch.deepcode.core.Config
 import su.kernelpatch.deepcode.ui.component.AppIcon
 import su.kernelpatch.deepcode.ui.component.ConfirmResult
 import su.kernelpatch.deepcode.ui.component.SettingsSwitch
+import su.kernelpatch.deepcode.ui.component.ToolbarIconButton
+import su.kernelpatch.deepcode.ui.component.toolbarIconTint
 import su.kernelpatch.deepcode.ui.component.rememberBiometricAuth
 import su.kernelpatch.deepcode.ui.component.rememberConfirmDialog
 import su.kernelpatch.deepcode.ui.component.verticalScrollbar
@@ -100,12 +102,13 @@ fun SuperuserDetailScreen(
             TopAppBar(
                 title = { Text(stringResource(CoreR.string.settings)) },
                 navigationIcon = {
-                    IconButton(
+                    ToolbarIconButton(
                         onClick = onBack
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(CoreR.string.back),
+                            tint = toolbarIconTint(),
                         )
                     }
                 },

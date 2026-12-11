@@ -45,10 +45,11 @@ fun AppSortFilterActions(
     var showFilterMenu by remember { mutableStateOf(false) }
 
     Box(modifier) {
-        IconButton(onClick = { showSortMenu = true }) {
+        ToolbarIconButton(onClick = { showSortMenu = true }) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.Sort,
                 contentDescription = stringResource(CoreR.string.menu_sort),
+                tint = toolbarIconTint(),
             )
         }
         DropdownMenu(
@@ -81,10 +82,11 @@ fun AppSortFilterActions(
     }
 
     Box {
-        IconButton(onClick = { showFilterMenu = true }) {
+        ToolbarIconButton(onClick = { showFilterMenu = true }) {
             Icon(
                 imageVector = Icons.Default.Tune,
                 contentDescription = stringResource(CoreR.string.hide_filter_hint),
+                tint = toolbarIconTint(),
             )
         }
         DropdownMenu(

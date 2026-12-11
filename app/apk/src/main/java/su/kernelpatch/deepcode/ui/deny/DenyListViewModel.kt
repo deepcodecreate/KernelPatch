@@ -72,18 +72,8 @@ class DenyListViewModel : AsyncLoadViewModel() {
     }
 
     private suspend fun refreshGranted() {
-        val granted = withContext(Dispatchers.IO) {
-            runCatching {
-                val pm = AppContext.packageManager
-                PolicyDao().fetchAll()
-                    .filter { it.policy >= SuPolicy.ALLOW }
-                    .flatMap { policy ->
-                        pm.getPackagesForUid(PolicyDao.denormalizeUid(policy.uid))?.toList().orEmpty()
-                    }
-                    .toSet()
-            }.getOrDefault(emptySet())
-        }
-        _grantedPackages.value = granted
+        _grantedPackages.value = withContext(Dispatchers.IO) { DenyListDefaults.grantedPackages() }
+        DenyListDefaults.syncExemptions()
     }
 
     private val _query = MutableStateFlow("")
@@ -225,7 +215,7 @@ class DenyListViewModel : AsyncLoadViewModel() {
                 .map { CmdlineListItem(it) }
             val apps = pm.getInstalledApplications(MATCH_UNINSTALLED_PACKAGES).run {
                 asFlow()
-                    .filter { AppContext.packageName != it.packageName }
+                    .filter { !DenyListDefaults.isExempt(it.packageName) }
                     .concurrentMap { AppProcessInfo(it, pm, denyList) }
                     .filter { it.processes.isNotEmpty() }
                     .concurrentMap { DenyAppState(it) }
