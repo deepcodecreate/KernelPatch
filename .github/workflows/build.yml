@@ -215,12 +215,12 @@ jobs:
             flags+=(-r)
           fi
           # Maven Central sometimes answers 429 (Too Many Requests); retry with backoff
-          for attempt in 1 2 3 4; do
+          for attempt in 1 2 3 4 5; do
             if python3 build.py "${flags[@]}" app; then
               exit 0
             fi
-            echo "::warning::APK build failed (attempt $attempt/4), retrying..."
-            sleep $((attempt * 45))
+            echo "::warning::APK build failed (attempt $attempt/5), retrying..."
+            sleep $((attempt * 90))
           done
           exit 1
 
